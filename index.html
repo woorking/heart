@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Интерактивное сердце ❤️</title>
+<style>
+body { margin:0; font-family:Arial,sans-serif; background:#fff0f5; text-align:center; overflow:hidden; }
+h1 { margin-top:20px; }
+.heart-wrapper { margin:30px auto; width:240px; height:220px; position:relative; }
+.heart { width:240px; height:220px; background:#ddd; clip-path:path("M120 220 L20 100 C20 20 110 20 120 55 C130 20 220 20 220 100 Z"); overflow:hidden; position:relative; }
+.heart-fill { position:absolute; bottom:0; width:100%; height:0%; background:linear-gradient(to top,#ff0033,#ff5c8a); transition:height 0.2s ease; }
+button { font-size:20px; padding:12px 26px; border-radius:40px; border:none; background:#ff3366; color:white; cursor:pointer; margin:10px; }
+.pulse { animation:pulse 1s infinite; }
+@keyframes pulse { 0%{transform:scale(1);}50%{transform:scale(1.1);}100%{transform:scale(1);} }
+.flying-heart { position:absolute; font-size:28px; pointer-events:none; animation:fly 1.2s forwards; }
+@keyframes fly { 0%{opacity:1; transform:translateY(0) scale(1);}50%{transform:translateY(-80px) scale(1.2);}100%{opacity:0; transform:translateY(-200px) scale(0.5);} }
+</style>
+</head>
+<body>
+
+<h1>Нажми ❤️ и наполни сердце</h1>
+
+<div class="heart-wrapper">
+  <div class="heart" id="heart">
+    <div class="heart-fill" id="fill"></div>
+  </div>
+</div>
+
+<button id="likeBtn">❤️ Нажать</button>
+<button id="resetBtn">🔄 Сбросить</button>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getDatabase, ref, onValue, runTransaction, set } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+// 🔐 Firebase конфигурация
+const firebaseConfig = {
+  apiKey: "AIzaSyB4aeSbgyqavxt-H2yJAyGUL13moAqWnHI",
+  authDomain: "heart-775d4.firebaseapp.com",
+  databaseURL: "https://heart-775d4-default-rtdb.firebaseio.com",
+  projectId: "heart-775d4",
+  storageBucket: "heart-775d4.firebasestorage.app",
+  messagingSenderId: "649417313610",
+  appId: "1:649417313610:web:c2105a6864cece00ef45b3"
+};
+
+// Инициализация Firebase
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const clicksRef = ref(db, "clicks");
+
+const MAX = 20;
+const fill = document.getElementById("fill");
+const heart = document.getElementById("heart");
+let raining = false;
+
+// Нажатие кнопки ❤️
+document.getElementById("likeBtn").onclick = () => {
+  runTransaction(clicksRef, v => (v || 0) + 1);
+};
+
+// Кнопка сброса
+document.getElementById("resetBtn").onclick = () => {
+  set(clicksRef, 0);
+  heart.classList.remove("pulse");
+  raining = false;
+};
+
+// Обновление в реальном времени
+onValue(clicksRef, snapshot => {
+  const clicks = snapshot.val() || 0;
+
+  // Заполнение сердца снизу вверх
+  const percent = Math.min((clicks / MAX) * 100, 100);
+  fill.style.height = percent + "%";
+
+  // Летящее сердце при каждом клике
+  spawnHeart();
+
+  // После 20 кликов — пульсация и дождь сердечек
+  if (clicks >= MAX && !heart.classList.contains("pulse")) {
+    heart.classList.add("pulse");
+    startRain();
+  }
+});
+
+// Создание летящего сердца
+function spawnHeart() {
+  const h = document.createElement("div");
+  h.className = "flying-heart";
+  h.innerHTML = "❤️";
+  h.style.left = Math.random() * (window.innerWidth - 30) + "px";
+  h.style.bottom = "0px";
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 1200);
+}
+
+// Дождь сердечек после 20 кликов
+function startRain() {
+  if (raining) return;
+  raining = true;
+  setInterval(spawnHeart, 200);
+}
+</script>
+
+</body>
+</html>
